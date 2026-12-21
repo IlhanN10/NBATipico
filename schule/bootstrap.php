@@ -1,14 +1,20 @@
 <?php
 declare(strict_types=1);
-// Die Sitzung enthält nur Kontokennung, Anzeigenamen und kurzlebige Formulardaten.
+// Die Sitzung speichert Formularschutz und Rückmeldungen.
 session_name('nbahub');
 session_start(['cookie_httponly'=>true, 'cookie_samesite'=>'Lax', 'use_strict_mode'=>true]);
 header("Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 header('X-Content-Type-Options: nosniff');
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
-$uid = $_SESSION['user'] ?? 0;
+// Ein zufälliger Browser-Schlüssel trennt Einträge ohne Benutzerkonten.
+$key = $_COOKIE['nba_key'] ?? '';
+if (!is_string($key) || !preg_match('/^[0-9a-f]{64}$/D', $key)) {
+    $key = bin2hex(random_bytes(32));
+    setcookie('nba_key', $key, ['expires'=>time()+31536000, 'path'=>'/', 'httponly'=>true, 'samesite'=>'Lax']);
+}
+$browser = hash('sha256', $key);
 $page = basename($_SERVER['SCRIPT_NAME']);
-$pages = ['index.php'=>'Teams','favoriten.php'=>'Favoriten','notizen.php'=>'Notizen','tipps.php'=>'Tipps','tabelle.php'=>'Tabelle'];
+$pages = ['index.php'=>'Teams','favoriten.php'=>'Favoriten','notizen.php'=>'Notizen'];
 
 // Technische Details gehören ins lokale Terminal und nicht in die öffentliche Seite.
 set_exception_handler(function (Throwable $e) {
@@ -16,7 +22,7 @@ set_exception_handler(function (Throwable $e) {
     http_response_code(503);
     echo '<p>Die Anwendung ist gerade nicht verfügbar. Bitte prüfe den Datenbankstart im Terminal und lade die Seite neu.</p>';
 });
-$db = new PDO('mysql:host=127.0.0.1;port=3317;dbname=nba_hub;charset=utf8mb4', 'nba_app', getenv('NBA_PASSWORD'), [
+$db = new PDO('mysql:host=127.0.0.1;port=3317;dbname=nba_schule;charset=utf8mb4', 'nba_app', getenv('NBA_PASSWORD'), [
     PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES=>false
@@ -49,8 +55,5 @@ $team = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
 $here = $page === 'team.php' ? 'team.php?id='.urlencode($team) : $page;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require __DIR__.'/actions.php';
-}
-if (!$uid && in_array($page, ['favoriten.php','notizen.php'], true)) {
-    redirect('konto.php','Melde dich für deine persönlichen Einträge an.');
 }
 require __DIR__.'/views.php';

@@ -1,5 +1,5 @@
 <?php
-// Kleine gemeinsame Vorlagen halten die sieben Seiten einheitlich.
+// Kleine gemeinsame Vorlagen halten die vier Seiten einheitlich.
 function token(): void {
     echo '<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">';
 }
@@ -13,7 +13,7 @@ function button(string $action, string $label, string $id=''): void { ?>
 <?php }
 
 function top(string $title, string $subtitle): void {
-    global $pages,$page,$uid;
+    global $pages,$page;
     $active = $page === 'team.php' ? 'index.php' : $page;
 ?>
 <!doctype html>
@@ -34,9 +34,6 @@ function top(string $title, string $subtitle): void {
         <a href="<?= $url ?>" <?= $active===$url ? 'aria-current="page"' : '' ?>><?= $text ?></a>
         <?php endforeach ?>
     </nav>
-    <?php if ($uid): ?>
-        <div class="account"><strong><?= h($_SESSION['name']) ?></strong><?php button('logout','Abmelden') ?></div>
-    <?php else: ?><a class="cta" href="konto.php">Anmelden</a><?php endif ?>
 </div></header>
 <main id="inhalt" class="wrap">
     <?php if (isset($_SESSION['flash'])):
@@ -45,7 +42,7 @@ function top(string $title, string $subtitle): void {
         <p role="<?= $error?'alert':'status' ?>" class="flash"><?= h($message) ?></p>
     <?php endif ?>
     <section class="hero">
-        <small>BASKETBALL &nbsp; / &nbsp; SAISON 2026–27</small>
+        <small>BASKETBALL &nbsp; / &nbsp; TEAMÜBERSICHT</small>
         <h1><?= h($title) ?></h1>
         <p><?= h($subtitle) ?></p>
     </section>
@@ -59,10 +56,10 @@ function bottom(): void { ?>
 
 // Ein LEFT JOIN erhält auch Teams ohne Favoriteneintrag.
 function teams(bool $favorites=false): void {
-    global $uid;
-    $rows = sql('SELECT t.*, f.user_id AS marked FROM teams t
-        LEFT JOIN favorites f ON t.id=f.team_id AND f.user_id=? '.
-        ($favorites ? 'WHERE f.user_id IS NOT NULL ' : '').'ORDER BY t.name',[$uid])->fetchAll();
+    global $browser;
+    $rows = sql('SELECT t.*, f.browser_id AS marked FROM teams t
+        LEFT JOIN favorites f ON t.id=f.team_id AND f.browser_id=? '.
+        ($favorites ? 'WHERE f.browser_id IS NOT NULL ' : '').'ORDER BY t.name',[$browser])->fetchAll();
     if (!$rows) {
         echo '<p>Noch keine Favoriten. <a href="index.php">Teams entdecken</a></p>';
         return;
@@ -80,7 +77,7 @@ function teams(bool $favorites=false): void {
             <p><?= h($t['arena']) ?></p>
             <div class="line">
                 <a href="team.php?id=<?= h($t['id']) ?>">Details ↗</a>
-                <?php if ($uid) button($t['marked']?'remove':'add',$t['marked']?'★ Entfernen':'☆ Favorit',$t['id']); ?>
+                <?php button($t['marked']?'remove':'add',$t['marked']?'★ Entfernen':'☆ Favorit',$t['id']); ?>
             </div>
         </article>
     <?php endforeach ?>
@@ -89,10 +86,10 @@ function teams(bool $favorites=false): void {
 
 // Nur eigene Notizen anzeigen. Dieselbe Vorlage funktioniert auf der Detailseite.
 function notes(string $id=''): void {
-    global $uid;
+    global $browser;
     $rows = sql('SELECT n.*,t.name FROM notes n JOIN teams t ON n.team_id=t.id
-        WHERE n.user_id=? '.($id ? 'AND n.team_id=? ' : '').'ORDER BY n.id DESC',
-        $id ? [$uid,$id] : [$uid])->fetchAll(); ?>
+        WHERE n.browser_id=? '.($id ? 'AND n.team_id=? ' : '').'ORDER BY n.id DESC',
+        $id ? [$browser,$id] : [$browser])->fetchAll(); ?>
     <section class="panel">
     <h2>Neue Notiz</h2>
     <form method="post">

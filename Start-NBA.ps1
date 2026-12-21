@@ -1,9 +1,8 @@
-param([string]$Xampp='C:\xampp', [switch]$TestMode)
+param([string]$Xampp='C:\xampp')
 $ErrorActionPreference='Stop'
 $php="$Xampp\php\php.exe"
 $bin="$Xampp\mysql\bin"
 $base=Join-Path $env:LOCALAPPDATA 'NBATipico\Schule'
-if ($TestMode) { $base=Join-Path $env:TEMP 'NBAHubCheck984' }
 $data=Join-Path $base 'data'
 if (!(Test-Path $php) -or !(Test-Path "$bin\mysql_install_db.exe")) { throw 'XAMPP fehlt. Bitte -Xampp mit dem Installationspfad angeben.' }
 foreach ($port in 3317,8000) {
