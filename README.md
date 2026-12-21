@@ -1,4 +1,11 @@
-﻿# NBA Hub – Schulprojekt
+﻿# NBA Hub | PHP und MariaDB
+
+Im Hauptordner in PowerShell mit `.\Start-NBA.ps1` starten. Danach [NBA Hub öffnen](http://127.0.0.1:8000/) und **Anmelden → Konto erstellen** wählen.
+
+[Installation und Tests](schule/README.md) · [Unterlagen](schule/docs) · [PHP-Seiten](schule/public)
+
+Die React-App über `pnpm dev` und die folgende statische Version bleiben als frühere Entwürfe erhalten.
+# NBA Hub – Schulprojekt
 
 Eine kleine Webanwendung mit HTML, CSS und JavaScript. Sie zeigt 30 NBA-Teams. Nutzer können Teams suchen, Favoriten markieren und pro Team eine Notiz anlegen, bearbeiten und löschen.
 
@@ -68,3 +75,4 @@ Die Dateien der bisherigen React-/Cloudflare-Version bleiben als Referenz im Ord
 - Notiz bearbeiten und speichern, anschließend löschen und neu laden: der Text bleibt gelöscht.
 - Einen Text wie `<b>Hallo</b>` speichern: er bleibt normaler Text.
 - Seite auf schmalem Fenster und mit Tab/Enter bedienen.
+

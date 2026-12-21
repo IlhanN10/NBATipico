@@ -52,6 +52,7 @@ export default defineConfig(async () => {
 
   return {
     server: {
+      watch: { ignored: ["**/.sites-runtime/**"] },
       ...(managedLinux ? { host: "0.0.0.0", allowedHosts: ["terminal.local"] } : {}),
       ...(isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : {}),
     },

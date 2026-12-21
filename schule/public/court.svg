@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 260">
+<g transform="rotate(-24 230 130)" fill="none" stroke="#c4fc61" stroke-width="2">
+<path opacity=".36" d="M75 -120V360H410V-120M410 30H335C100 30 100 270 335 270H410M410 100H280V200H410"/>
+<circle cx="280" cy="150" r="50" opacity=".36"/>
+<circle cx="365" cy="150" r="12"/><path d="M380 125v50"/>
+<g transform="translate(166 98)" fill="#c4fc61" stroke="#14231f" stroke-width="4">
+<circle r="86"/><path fill="none" d="M0 -86V86M-86 0H86M-59 -63Q10 0 -59 63M59 -63Q-10 0 59 63"/>
+</g></g></svg>
