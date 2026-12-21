@@ -39,18 +39,34 @@ footer.wrap { padding:30px 0; margin-top:42px; border-top:1px solid var(--line);
 .card>.line:last-child { margin-top:auto }
 .badge { padding:6px 12px; color:var(--lime); background:#263c2e; border-radius:8px; letter-spacing:1px }
 .panel { margin:22px 0; max-width:790px }
+.notes { display:grid; gap:24px; align-items:start; margin:24px 0 }
+.notes>.panel { margin:0 }
+.saved { min-width:0 }
+.saved .panel { margin:14px 0 }
+@media(min-width:850px) {
+    .notes { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) }
+}
 .note { white-space:pre-wrap; color:white }
 label { display:block; font-size:14px; font-weight:600; min-width:0 }
 input,select,textarea { display:block; width:100%; min-width:0; background:#111a17; border:1px solid #75867e; padding:11px; color:white; border-radius:10px; font:16px "Segoe UI",sans-serif; margin-top:6px }
 textarea { min-height:110px; resize:vertical }
 .panel label,.card label { margin:14px 0 }
 button { border:1px solid transparent; background:var(--lime); color:#132014; font:600 15px "Segoe UI",sans-serif; padding:11px 15px; border-radius:10px; cursor:pointer; display:inline-block }
-.quiet { color:var(--lime); border-color:#566d62; background:transparent }
+.quiet { color:var(--lime); border-color:#81968b; background:transparent }
 button:hover { color:#102014; background:white }
 button[value=delete] { color:#ffb5a8 }
 button[value=delete]:hover { color:#741800 }
 .flash { padding:14px; background:#233e2e; margin-top:16px; color:white }
 [role=alert] { background:#772d23 }
+
+/* Filter bleiben auch mit Tastatur und ohne Farberkennung verständlich. */
+[hidden] { display:none !important }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+::placeholder { color:#abbdb5; opacity:1 }
+summary { padding:10px 0 }
+.flash:focus { outline-offset:2px }
+nav [aria-current] { font-weight:700 }
+
 
 /* Auf kleinen Displays bleibt das Menü vollständig erreichbar. */
 @media(max-width:940px) {
@@ -58,6 +74,10 @@ button[value=delete]:hover { color:#741800 }
     .hero { background-size:40% auto }
 }
 @media(max-width:640px) {
+    .filters label:first-child { flex-basis:100% }
+    .filters { gap:10px }
+    .line { flex-wrap:wrap }
+    .card>.line:last-child a { padding:10px 0 }
     .hero { background-image:none; padding:24px 18px; margin:18px 0 }
     .card,.panel { padding:16px }
     .line,nav { gap:8px 12px }

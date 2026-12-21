@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS teams (
  conference ENUM('East','West') NOT NULL
 ) ENGINE=InnoDB;
 
+-- Der kombinierte Primärschlüssel erlaubt jedes Team pro Browser höchstens einmal.
 CREATE TABLE IF NOT EXISTS favorites (
  browser_id CHAR(64) NOT NULL,
  team_id CHAR(3) NOT NULL,
@@ -14,6 +15,7 @@ CREATE TABLE IF NOT EXISTS favorites (
  FOREIGN KEY (team_id) REFERENCES teams(id)
 ) ENGINE=InnoDB;
 
+-- Eine eigene ID erlaubt mehrere Notizen desselben Browsers zum gleichen Team.
 CREATE TABLE IF NOT EXISTS notes (
  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  browser_id CHAR(64) NOT NULL,

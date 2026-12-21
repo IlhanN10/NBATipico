@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+// Die Seitenausgabe puffern, damit ein Datenbankfehler keine halbe Seite hinterlässt.
+ob_start();
 // Die Sitzung speichert Formularschutz und Rückmeldungen.
 session_name('nbahub');
 session_start(['cookie_httponly'=>true, 'cookie_samesite'=>'Lax', 'use_strict_mode'=>true]);
@@ -18,9 +20,13 @@ $pages = ['index.php'=>'Teams','favoriten.php'=>'Favoriten','notizen.php'=>'Noti
 
 // Technische Details gehören ins lokale Terminal und nicht in die öffentliche Seite.
 set_exception_handler(function (Throwable $e) {
+    ob_clean();
     error_log($e->getMessage());
     http_response_code(503);
-    echo '<p>Die Anwendung ist gerade nicht verfügbar. Bitte prüfe den Datenbankstart im Terminal und lade die Seite neu.</p>';
+    echo '<!doctype html><html lang="de"><meta charset="utf-8"><title>NBA Hub · Verbindung</title>
+          <link rel="stylesheet" href="hub.css"><main class="wrap panel">
+          <h1>Seite nicht verfügbar</h1><p role="alert">Bitte prüfe den Datenbankstart im Terminal.</p>
+          <a href="index.php">Erneut versuchen</a></main></html>';
 });
 $db = new PDO('mysql:host=127.0.0.1;port=3317;dbname=nba_schule;charset=utf8mb4', 'nba_app', getenv('NBA_PASSWORD'), [
     PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
@@ -36,10 +42,12 @@ function sql(string $query, array $params=[]): PDOStatement {
     return $statement;
 }
 
+// Nutzertexte als Text anzeigen, auch wenn sie HTML-Zeichen enthalten.
 function h(string $text): string {
     return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+// Ein Formularfeld muss ein einzelner Textwert sein.
 function field(string $key): string {
     return is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
 }
@@ -52,7 +60,19 @@ function redirect(string $target, string $message, bool $error=false): never {
 }
 
 $team = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
+// Nur die bekannten Filter in die Zieladresse nach einem POST übernehmen.
 $here = $page === 'team.php' ? 'team.php?id='.urlencode($team) : $page;
+if (in_array($page, ['index.php', 'favoriten.php'], true)) {
+    $filters = [];
+    foreach (['q', 'conference'] as $name) {
+        if (is_string($_GET[$name] ?? null) && $_GET[$name] !== '') {
+            $filters[$name] = mb_substr($_GET[$name], 0, 80);
+        }
+    }
+    if ($filters) {
+        $here .= '?' . http_build_query($filters);
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require __DIR__.'/actions.php';
 }

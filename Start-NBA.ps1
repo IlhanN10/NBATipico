@@ -21,11 +21,11 @@ if (!(Test-Path "$data\mysql")) {
     if ($LASTEXITCODE) {throw 'Datenbank konnte nicht eingerichtet werden.'}
 }
 # Nur die eigene lokale Instanz starten, ohne den XAMPP-Dienst zu veraendern.
-$db=Start-Process "$bin\mysqld.exe" -WindowStyle Hidden -PassThru -ArgumentList "--no-defaults --basedir=""$Xampp\mysql"" --datadir=""$data"" --bind-address=127.0.0.1 --port=3317 --log-error=nba.err"
+$db=Start-Process "$bin\mysqld.exe" -WindowStyle Hidden -PassThru -RedirectStandardError "$base\nba.err" -ArgumentList "--no-defaults --console --basedir=""$Xampp\mysql"" --datadir=""$data"" --bind-address=127.0.0.1 --port=3317"
 try {
     $env:MYSQL_PWD=$cfg.admin
     for ($i=0;$i -lt 40;$i++) {
-        if ($db.HasExited) {throw "Datenbankstart fehlgeschlagen. Siehe $data\nba.err"}
+        if ($db.HasExited) {throw "Datenbankstart fehlgeschlagen. Siehe $base\nba.err"}
         & "$bin\mysqladmin.exe" --no-defaults "--host=127.0.0.1" -P3317 -uroot --connect-timeout=1 --silent ping
         if (!$LASTEXITCODE) {break}
         Start-Sleep -Milliseconds 500
@@ -45,6 +45,7 @@ try {
     if (!$db.HasExited) {
         $env:MYSQL_PWD=$cfg.admin
         & "$bin\mysqladmin.exe" --no-defaults "--host=127.0.0.1" -P3317 -uroot shutdown
+        if (!$db.WaitForExit(15000)) { Write-Warning "MariaDB wird noch beendet. Vor Neustart bitte warten." }
     }
     $env:MYSQL_PWD=$null
 }

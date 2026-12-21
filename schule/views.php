@@ -4,16 +4,17 @@ function token(): void {
     echo '<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">';
 }
 
-function button(string $action, string $label, string $id=''): void { ?>
+// Eindeutige Namen unterscheiden die Favoritenknöpfe für Screenreader.
+function button(string $action, string $label, string $id, string $name): void { ?>
     <form method="post">
         <?php token() ?>
         <input type="hidden" name="id" value="<?= h($id) ?>">
-        <button class="quiet" name="action" value="<?= $action ?>"><?= h($label) ?></button>
+        <button class="quiet" aria-label="<?= h($label . ' · ' . $name) ?>" name="action" value="<?= $action ?>"><?= h($label) ?></button>
     </form>
 <?php }
 
 function top(string $title, string $subtitle): void {
-    global $pages,$page;
+    global $pages, $page;
     $active = $page === 'team.php' ? 'index.php' : $page;
 ?>
 <!doctype html>
@@ -35,14 +36,14 @@ function top(string $title, string $subtitle): void {
         <?php endforeach ?>
     </nav>
 </div></header>
-<main id="inhalt" class="wrap">
+<main tabindex="-1" id="inhalt" class="wrap">
     <?php if (isset($_SESSION['flash'])):
         [$message,$error] = $_SESSION['flash'];
         unset($_SESSION['flash']); ?>
-        <p role="<?= $error?'alert':'status' ?>" class="flash"><?= h($message) ?></p>
+        <p role="<?= $error?'alert':'status' ?>" class="flash" tabindex="-1" autofocus><?= h($message) ?></p>
     <?php endif ?>
     <section class="hero">
-        <small>BASKETBALL &nbsp; / &nbsp; TEAMÜBERSICHT</small>
+        <small>BASKETBALL &nbsp; / &nbsp; NBA HUB</small>
         <h1><?= h($title) ?></h1>
         <p><?= h($subtitle) ?></p>
     </section>
@@ -57,18 +58,25 @@ function bottom(): void { ?>
 // Ein LEFT JOIN erhält auch Teams ohne Favoriteneintrag.
 function teams(bool $favorites=false): void {
     global $browser;
-    $rows = sql('SELECT t.*, f.browser_id AS marked FROM teams t
-        LEFT JOIN favorites f ON t.id=f.team_id AND f.browser_id=? '.
-        ($favorites ? 'WHERE f.browser_id IS NOT NULL ' : '').'ORDER BY t.name',[$browser])->fetchAll();
+    // Die Browserbedingung gehört ins ON. Ein WHERE würde Teams ohne Treffer ausblenden.
+    $query = 'SELECT t.*, f.team_id IS NOT NULL AS marked
+              FROM teams t
+              LEFT JOIN favorites f ON t.id = f.team_id AND f.browser_id = ?';
+    if ($favorites) {
+        $query .= ' WHERE f.team_id IS NOT NULL';
+    }
+    $rows = sql($query . ' ORDER BY t.name', [$browser])->fetchAll();
     if (!$rows) {
         echo '<p>Noch keine Favoriten. <a href="index.php">Teams entdecken</a></p>';
         return;
     } ?>
     <div class="filters">
-        <label>Team suchen<input type="search" id="search" placeholder="Name, Stadt oder Kürzel"></label>
+        <label>Team suchen<input type="search" maxlength="80" id="search" placeholder="Name, Stadt oder Kürzel"></label>
         <label>Conference<select id="division"><option value="">Alle</option><option>East</option><option>West</option></select></label>
+        <button type="button" class="quiet" id="reset" hidden>Filter löschen</button>
         <span id="count" role="status"><?= count($rows) ?> Teams</span>
     </div>
+    <p id="empty" hidden>Kein passendes Team. Ändere die Suche oder lösche die Filter.</p>
     <div class="grid">
     <?php foreach ($rows as $t): ?>
         <article class="card" data-conf="<?= h($t['conference']) ?>" data-name="<?= h($t['name'].' '.$t['city'].' '.$t['id']) ?>">
@@ -76,8 +84,8 @@ function teams(bool $favorites=false): void {
             <h2><a href="team.php?id=<?= h($t['id']) ?>"><?= h($t['name']) ?></a></h2>
             <p><?= h($t['arena']) ?></p>
             <div class="line">
-                <a href="team.php?id=<?= h($t['id']) ?>">Details ↗</a>
-                <?php button($t['marked']?'remove':'add',$t['marked']?'★ Entfernen':'☆ Favorit',$t['id']); ?>
+                <a href="team.php?id=<?= h($t['id']) ?>" aria-label="Details zu <?= h($t['name']) ?>">Details ↗</a>
+                <?php button($t['marked']?'remove':'add',$t['marked'] ? '★ Entfernen' : '☆ Favorit', $t['id'], $t['name']); ?>
             </div>
         </article>
     <?php endforeach ?>
@@ -87,9 +95,17 @@ function teams(bool $favorites=false): void {
 // Nur eigene Notizen anzeigen. Dieselbe Vorlage funktioniert auf der Detailseite.
 function notes(string $id=''): void {
     global $browser;
-    $rows = sql('SELECT n.*,t.name FROM notes n JOIN teams t ON n.team_id=t.id
-        WHERE n.browser_id=? '.($id ? 'AND n.team_id=? ' : '').'ORDER BY n.id DESC',
-        $id ? [$browser,$id] : [$browser])->fetchAll(); ?>
+    // Der JOIN ergänzt den Namen, ohne ihn in jeder Notiz doppelt zu speichern.
+    $query = 'SELECT n.*, t.name FROM notes n
+              JOIN teams t ON n.team_id = t.id
+              WHERE n.browser_id = ?';
+    $parameters = [$browser];
+    if ($id !== '') {
+        $query .= ' AND n.team_id = ?';
+        $parameters[] = $id;
+    }
+    $rows = sql($query . ' ORDER BY n.id DESC', $parameters)->fetchAll(); ?>
+    <div class="notes">
     <section class="panel">
     <h2>Neue Notiz</h2>
     <form method="post">
@@ -102,15 +118,17 @@ function notes(string $id=''): void {
                 <option value="<?= h($t['id']) ?>"><?= h($t['name']) ?></option>
             <?php endforeach ?></select></label>
         <?php endif ?>
-        <label>Meine Notiz<textarea name="body" required maxlength="1500" placeholder="Was möchtest du dir merken?"></textarea></label>
+        <label>Meine Notiz (max. 1.500 Zeichen)<textarea name="body" required maxlength="1500" placeholder="Was möchtest du dir merken?"></textarea></label>
         <button name="action" value="create">Notiz speichern</button>
     </form></section>
+    <section class="saved">
     <h2>Gespeichert (<?= count($rows) ?>)</h2>
+    <?php if (!$rows): ?><p>Hier erscheinen deine gespeicherten Notizen.</p><?php endif ?>
     <?php foreach ($rows as $n): ?>
         <article class="panel">
         <h3><?= h($n['name']) ?> · <?= date('d.m.Y',strtotime($n['created_at'])) ?></h3>
         <p class="note"><?= h($n['body']) ?></p>
-        <details><summary>Bearbeiten oder löschen</summary>
+        <details><summary>Bearbeiten oder löschen<span class="sr"> · <?= h($n['name']) ?>, Notiz <?= $n['id'] ?></span></summary>
             <form method="post">
                 <?php token() ?>
                 <input type="hidden" name="id" value="<?= $n['id'] ?>">
@@ -119,5 +137,7 @@ function notes(string $id=''): void {
                 <button class="quiet" name="action" value="delete" formnovalidate>Löschen</button>
             </form>
         </details></article>
-    <?php endforeach;
-}
+    <?php endforeach ?>
+    </section>
+    </div>
+<?php }

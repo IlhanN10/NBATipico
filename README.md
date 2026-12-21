@@ -8,4 +8,12 @@ Das Skript benötigt die freien Ports 8000 und 3317. Es richtet die drei Tabelle
 
 Favoriten und Notizen werden über ein Browser-Cookie zugeordnet. Wer dasselbe Browserprofil benutzt, sieht dieselben Einträge. Nach dem Löschen des Cookies oder nach einem Jahr ist die Zuordnung nicht mehr verfügbar. Nur für lokale Demonstrationen mit Beispieldaten verwenden.
 
-Die Dokumentation und die Präsentation befinden sich unter schule/docs.
+## Vorführung
+
+- Unter Teams nach Chicago suchen, East wählen und die Bulls als Favorit markieren.
+- Unter Favoriten die Details öffnen, eine Notiz speichern und auf der Notizenseite ändern.
+- Die Seite neu laden und prüfen, ob der bearbeitete Text erhalten bleibt. Den Favoriten entfernen und die Notiz separat löschen.
+
+[Projektdokumentation](schule/docs/Projektdokumentation.pdf) · [Präsentation mit Sprechernotizen](schule/docs/NBA-Hub.pptx)
+
+Bei einem Startfehler die Terminalmeldung und das Datenbankprotokoll unter `%LOCALAPPDATA%\NBATipico\Schule\nba.err` prüfen. Nach Strg+C warten, bis die Datenbank vollständig beendet ist.
